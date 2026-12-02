@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { BUCKETS, ago, countdownText, mergeReadings, apiOperations, formBody, formFields, formValues, localInput, operationLabel, webLink, copyBodies, experimentStatus, readiness, whyLocked, answeredOf, openQuestion, questionOrder, responseBodies, circleGrid, coverPlaces, sensorOfAnimal, databaseModel, fieldKind, speciesIcon, autoBucket, bucketSeries, buildHash, distanceMeters, flatten, formatDistance, leadingObjects, metricSeries, parseHash, problemText, toCsv, toPoint, toTime, trackLength, trackOf, withinWindow } from "../assets/js/lib.js";
+import { BUCKETS, ago, countdownText, mergeReadings, apiOperations, formBody, formFields, formValues, localInput, operationLabel, webLink, copyBodies, experimentStatus, readiness, whyLocked, answeredOf, openQuestion, questionOrder, responseBodies, circleGrid, coverPlaces, netherlandsGrid, sensorOfAnimal, databaseModel, fieldKind, speciesIcon, autoBucket, bucketSeries, buildHash, distanceMeters, flatten, formatDistance, leadingObjects, metricSeries, parseHash, problemText, toCsv, toPoint, toTime, trackLength, trackOf, withinWindow } from "../assets/js/lib.js";
 
 const T0 = Date.parse("2026-11-21T10:00:00Z");
 
@@ -209,6 +209,22 @@ test("circleGrid covers the whole box the way WildlifeNL measures a radius", () 
     }
   }
   assert.equal(circleGrid({ south: 52, west: 5, north: 52.001, east: 5.001 }, radius).length >= 1, true);
+});
+
+test("circleGrid gives two boxes that overlap the same centres", () => {
+  const keys = (box) => new Set(circleGrid(box, 10000).map((centre) => centre.key));
+  const view = keys({ south: 52.0, west: 5.0, north: 52.5, east: 6.0 });
+  const moved = keys({ south: 52.1, west: 5.2, north: 52.6, east: 6.2 });
+  assert.ok([...view].filter((key) => moved.has(key)).length > view.size / 2);
+  assert.equal(new Set(view).size, circleGrid({ south: 52.0, west: 5.0, north: 52.5, east: 6.0 }, 10000).length);
+});
+
+test("netherlandsGrid reaches every corner of the country and leaves out the sea", () => {
+  const centres = netherlandsGrid(10000);
+  assert.ok(centres.length > 150 && centres.length < 400, String(centres.length));
+  const places = { Vaals: [50.77, 6.02], Cadzand: [51.37, 3.39], Hulst: [51.28, 4.05], Texel: [53.1, 4.8], Schiermonnikoog: [53.49, 6.2], "Bad Nieuweschans": [53.18, 7.21], Denekamp: [52.38, 7.01], Winterswijk: [51.97, 6.72], Venlo: [51.37, 6.17], "Baarle-Nassau": [51.44, 4.93], Utrecht: [52.09, 5.12] };
+  for (const [name, [lat, lng]] of Object.entries(places)) assert.ok(centres.some((c) => Math.hypot(c.lat - lat, c.lng - lng) <= 0.1), name);
+  assert.equal(centres.some((c) => Math.hypot(c.lat - 53.0, c.lng - 3.4) <= 0.1), false); // the North Sea
 });
 
 test("coverPlaces needs one search for places close together", () => {

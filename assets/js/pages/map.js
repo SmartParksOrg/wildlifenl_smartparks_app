@@ -5,7 +5,7 @@
 // from people, living labs and zones.
 
 import { SCOPES } from "../api.js";
-import { counted, detections, detectorsOf, loadDetections, loadOwnReports, onDetections, refreshDetections, reportPlace, searchBox, searchesAnimals, speciesName, stopSearch } from "../detections.js";
+import { counted, detections, detectorsOf, loadDetections, loadOwnReports, lookAt, onDetections, refreshDetections, reportPlace, searchBox, searchesAnimals, speciesName, stopSearch } from "../detections.js";
 import { ago, buildHash, distanceMeters, formatDistance, speciesIcon, toTime, trackLength, webLink, withinWindow } from "../lib.js";
 import { BASEMAPS, LiveMap, TRACK_COLORS, trackColor } from "../map.js";
 import { alarmCause, alarmPlace, contactPlace, loadPeople, onPeople, people, personName } from "../people.js";
@@ -238,8 +238,9 @@ function drawFinds() {
   map.setItems("reports", eventList().filter((event) => isShown("events", event.id)).map((event) => ({ id: event.id, name: event.label, icon: event.icon, lat: event.place.lat, lng: event.place.lng, selected: isSelected("events", event.id) })));
   const found = detections.found.size + detections.reports.size + detections.animals;
   const animals = detections.animals ? `${plural(detections.animals, "animal")} with a sensor, ` : "";
-  $("layerFindText").textContent = detections.progress || (found ? `${animals}${plural(detections.found.size, "detection")} and ${plural(detections.reports.size, "report")}, ${detections.from} to ${detections.to}` : detections.message);
-  $("layerFindStop").hidden = !detections.busy;
+  const summary = found ? `${animals}${plural(detections.found.size, "detection")} and ${plural(detections.reports.size, "report")}, ${detections.from} to ${detections.to}` : detections.message;
+  $("layerFindText").textContent = detections.progress || [summary, detections.sweep].filter(Boolean).join(". ");
+  $("layerFindStop").hidden = !detections.busy && !detections.sweep;
   $("layerFindSearch").disabled = detections.busy;
 }
 
@@ -332,12 +333,12 @@ function drawPanel() {
       selected: isSelected("detectors", d.id),
       actions: [locate("detectors", d.id)],
     })),
-    { noun: "detector", groupLabel: "Per sender", empty: hasScope(SCOPES.detections) ? "No detectors found yet. Search this view below." : `Detections need one of these roles: ${SCOPES.detections.join(", ")}.` },
+    { noun: "detector", groupLabel: "Per sender", empty: hasScope(SCOPES.detections) ? "No detectors found yet. The map looks for them where you look; zoom in when the view is large." : `Detections need one of these roles: ${SCOPES.detections.join(", ")}.` },
   );
   tab(
     "events",
     eventList().map((event) => ({ id: event.id, name: event.name, sub: event.sub, group: event.group, time: event.time, icon: event.icon, selected: isSelected("events", event.id), actions: [locate("events", event.id)] })),
-    { noun: "event", groupLabel: "Per kind", empty: "No reports, contacts or alarms yet. Search this view below for reports; contacts and alarms of others need the researcher role." },
+    { noun: "event", groupLabel: "Per kind", empty: "No reports, contacts or alarms yet. The map looks for reports where you look; contacts and alarms of others need the researcher role." },
   );
   tab(
     "areas",
@@ -864,6 +865,14 @@ function wire() {
     if (problem) toast(problem, true);
   });
   $("layerFindStop").addEventListener("click", stopSearch);
+  // the map looks for detections and reports where the person looks, once the view rests
+  let moved = 0;
+  map.map.on("moveend", () => {
+    clearTimeout(moved);
+    moved = setTimeout(() => {
+      if (!$("view-map").hidden) lookAt(map.bounds());
+    }, 600);
+  });
   onDetections(() => {
     if ($("view-map").hidden) return;
     // a search can find animals; the store then holds them as sensors, so those are read again
@@ -921,7 +930,10 @@ export async function show({ query }) {
   if (!map.map) return;
   await reload();
   const areasLoaded = loadAreas();
-  if (hasScope(SCOPES.detections) || hasScope(SCOPES.reports)) loadDetections();
+  if (hasScope(SCOPES.detections) || hasScope(SCOPES.reports)) {
+    loadDetections();
+    lookAt(map.bounds());
+  }
   // every account sees its own reports on the map
   const ownLoaded = loadOwnReports().catch((error) => {
     const text = explain(error);

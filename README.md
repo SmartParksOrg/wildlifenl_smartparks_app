@@ -138,13 +138,15 @@ The map is laid out like the live map of Protect.
 A detection is a record that a camera trap or another detector saw animals of one species. In WildlifeNL's own design detections are something to see on a map, and a fresh one raises an alarm for people who drew a zone around that place. The app follows that, in the way Protect shows events: a layer on the live map and a list.
 
 - **On the live map** every detector is a diamond with a camera. Click one for what it saw: the number of detections, the latest, the species and who sent them, with buttons to its detections and to the newest picture.
-- **The Detections page** is the list: time, species, number of animals, confidence, description, detector, who sent it and a link to the picture. Filter by period, species and detector. A click on a detector goes to it on the map.
+- **The Detections page** is the list of every detection your account may read: time, species, number of animals, confidence, description, detector, who sent it and a link to the picture. Filter by period, species and detector. A click on a detector goes to it on the map.
 
-WildlifeNL answers a detection query only within 10 km of a point and has no list of detectors, so the app has to look for them:
+WildlifeNL answers a detection query only within 10 km of a point and has no list of detectors or of all detections, so the app looks for them by itself, for detections and for reports:
 
-- **Search this view** (under Layers on the live map, in the Detectors and Events tabs) asks circle by circle until the view is covered, for detections and for reports, at a pace that stays under the API's limit of 120 requests a minute. Stop ends it.
-- **Places with detections are remembered** in the browser, per server. From then on the map and the list open with the detections of those places, which takes a request per detector area.
-- **The period** is set on the Detections page (the last 90 days at first) and also holds for the map. A search only finds detectors with a detection in that period, so choose a long period before the first search.
+- **Places with detections are remembered** in the browser, per server. The map and the list open with the detections of those places, which takes a request per detector area.
+- **The Netherlands** are then looked through in the background, area by area, at a pace that stays under the API's limit of 120 requests a minute. That takes about six minutes for the detections and as long again for the reports; what is found shows at once, and a line says how far the app is. It happens again after six hours, with the refresh button of the Detections page, or when you choose a period that starts earlier. Stop ends it.
+- **The live map looks where you look.** When the view rests, the app asks for what is in it and has not been asked in the last ten minutes. A view that needs more than 30 searches, about a province, is left to the look through the Netherlands; zoom in to load it at once. This is also how detections outside the Netherlands are found.
+- **Search this view** (under Layers on the live map) asks the whole view at once, also a large one, and is how a manager finds the animals in it. Stop ends it.
+- **The period** is set on the Detections page (the last 90 days at first) and also holds for the map.
 
 #### Detections from AddaxAI Connect
 

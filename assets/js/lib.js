@@ -426,17 +426,67 @@ export function databaseModel(openapi) {
 const DEGREES_PER_METRE = 0.00001;
 
 /** The centres of searches of `radius` metres that together cover the box
- * `{south, west, north, east}`: a honeycomb, the pattern that needs the fewest circles. */
+ * `{south, west, north, east}`: a honeycomb, the pattern that needs the fewest circles. The
+ * honeycomb lies fixed on the earth, so two boxes that overlap share their centres, and
+ * `key` names a centre. */
 export function circleGrid(box, radius) {
   const reach = radius * DEGREES_PER_METRE;
   const rowStep = 1.5 * reach;
   const colStep = Math.sqrt(3) * reach;
   const centres = [];
-  let row = 0;
-  for (let lat = box.south; lat < box.north + rowStep; lat += rowStep, row++) {
-    for (let lng = box.west + (row % 2 ? colStep / 2 : 0); lng < box.east + colStep; lng += colStep) centres.push({ lat, lng });
+  // every centre within reach of the box, so each point of the box has one within reach
+  for (let row = Math.ceil((box.south - reach) / rowStep); row * rowStep <= box.north + reach; row++) {
+    const shift = row % 2 ? colStep / 2 : 0;
+    for (let col = Math.ceil((box.west - reach - shift) / colStep); col * colStep + shift <= box.east + reach; col++) centres.push({ lat: row * rowStep, lng: col * colStep + shift, key: `${row}:${col}` });
   }
   return centres;
+}
+
+/** A rough outline of the Netherlands with its islands, drawn some 10 km outside the border,
+ * as `[latitude, longitude]` corners. */
+const NETHERLANDS = [
+  [51.1, 3.2],
+  [51.6, 3.2],
+  [52.1, 3.9],
+  [53.0, 4.5],
+  [53.3, 4.6],
+  [53.65, 6.2],
+  [53.7, 6.9],
+  [53.4, 7.35],
+  [52.6, 7.25],
+  [52.2, 7.2],
+  [51.9, 7.0],
+  [51.75, 6.3],
+  [51.3, 6.4],
+  [50.9, 6.25],
+  [50.65, 6.1],
+  [50.65, 5.55],
+  [51.15, 5.4],
+  [51.35, 4.9],
+  [51.25, 4.25],
+  [51.1, 3.9],
+];
+
+function insideOutline(lat, lng, outline) {
+  let inside = false;
+  for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
+    const [latA, lngA] = outline[i];
+    const [latB, lngB] = outline[j];
+    if (latA > lat !== latB > lat && lng < lngA + ((lat - latA) / (latB - latA)) * (lngB - lngA)) inside = !inside;
+  }
+  return inside;
+}
+
+/** The searches of `radius` metres that together reach all of the Netherlands: the centres
+ * of `circleGrid` whose circle touches the country. */
+export function netherlandsGrid(radius) {
+  const reach = radius * DEGREES_PER_METRE;
+  const lats = NETHERLANDS.map((corner) => corner[0]);
+  const lngs = NETHERLANDS.map((corner) => corner[1]);
+  const around = [0, 1, 2, 3, 4, 5].map((step) => [Math.sin((step * Math.PI) / 3) * reach, Math.cos((step * Math.PI) / 3) * reach]);
+  return circleGrid({ south: Math.min(...lats), west: Math.min(...lngs), north: Math.max(...lats), east: Math.max(...lngs) }, radius).filter((centre) =>
+    [[0, 0], ...around].some(([north, east]) => insideOutline(centre.lat + north, centre.lng + east, NETHERLANDS)),
+  );
 }
 
 /** The fewest searches that reach every known place: a place a search of `radius` metres

@@ -10,6 +10,8 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 - On the page of an animal a herd manager can take its sensor off again (`PUT /borne-sensor-deployment/end`, API 20261123). The button shows only on a server that offers the call.
 - The page of a sensor says who deployed it, where WildlifeNL tells.
 - On the live map the name at the top of a panel opens the page of the animal, the sensor or whatever else was picked.
+- The Detections page shows every detection the account may read. WildlifeNL has no list of all detections, so the app looks through the Netherlands by itself, in the background, and shows what it finds at once. Before, the page only knew the places someone had searched on the live map in that browser.
+- The live map loads the detections and reports of the view by itself when the map rests. "Search this view" stays for a large view and for finding animals.
 
 ### Fixed
 

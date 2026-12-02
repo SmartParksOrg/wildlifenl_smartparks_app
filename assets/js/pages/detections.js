@@ -1,6 +1,6 @@
 // The Detections page: a list of what camera traps and other detectors saw, like the events
-// list of Smart Parks Protect. The detectors themselves are a layer of the live map, which
-// is also where an area is searched for them.
+// list of Smart Parks Protect. It holds every detection the account may read: detections.js
+// looks through the Netherlands for them. The detectors themselves are a layer of the live map.
 
 import { counted, detections, loadDetections, onDetections, refreshDetections, setPeriod, speciesName, stopSearch } from "../detections.js";
 import { buildHash, webLink } from "../lib.js";
@@ -38,8 +38,9 @@ function draw() {
 
   $("detectionsFrom").value = detections.from;
   $("detectionsTo").value = detections.to;
-  $("detectionsProgress").textContent = detections.progress || (all.length ? (shown.length === all.length ? plural(all.length, "detection") : `${shown.length.toLocaleString()} of ${plural(all.length, "detection")}`) : "");
-  $("detectionsStop").hidden = !detections.busy;
+  const count = all.length ? (shown.length === all.length ? plural(all.length, "detection") : `${shown.length.toLocaleString()} of ${plural(all.length, "detection")}`) : "";
+  $("detectionsProgress").textContent = detections.progress || [count, detections.sweep].filter(Boolean).join(" · ");
+  $("detectionsStop").hidden = !detections.busy && !detections.sweep;
   note($("detectionsNote"), detections.busy ? "" : detections.message, all.length ? "error" : "");
 
   const rows = shown.map((detection) => {
@@ -72,7 +73,7 @@ function draw() {
       { column: "uri", href: (row) => webLink(row.uri), text: "open", title: "Open the picture in the system that made the detection", external: true },
     ],
     raw: shown,
-    empty: detections.busy ? "Loading…" : "No detections to show.",
+    empty: detections.busy ? "Loading…" : detections.sweep ? "No detections found yet. The app is still looking." : "No detections to show.",
     keep: true,
   });
 }
@@ -89,7 +90,7 @@ export function show({ query }) {
     detectorPicker = new MultiPicker($("detectionsDetectors"), { placeholder: "All detectors", noun: "detectors", onChange: draw });
     for (const id of ["detectionsFrom", "detectionsTo"]) $(id).addEventListener("change", () => setPeriod($("detectionsFrom").value, $("detectionsTo").value));
     $("detectionsStop").addEventListener("click", stopSearch);
-    $("detectionsRefresh").addEventListener("click", () => loadDetections(true));
+    $("detectionsRefresh").addEventListener("click", () => loadDetections(true, true));
     onDetections(draw);
   }
   // a link from the map names a detector before its detections are in the picker
@@ -99,7 +100,7 @@ export function show({ query }) {
   draw();
 }
 
-/** Asks the known places again; what is new joins the list. */
+/** Asks the known places again, and the Netherlands when that is due; what is new joins the list. */
 export function refresh() {
   return refreshDetections();
 }
